@@ -10,26 +10,23 @@ streamlit run app.py                                            # dashboard
 python monitor.py --scan "Nifty 200" --scan-every 180 --leaders  # backend (separate terminal)
 ```
 
-## Password-protect the dashboard
-The first time you open the app with no password configured, it shows a screen to **set a password right there**
-(or **skip and stay open** - fine for your own machine; anyone with the link can open it while skipped, and the
-same screen appears again next time). Once set, unlocking just needs the password - nothing to configure on the
-command line. From the sidebar you can **change** or **remove** the password at any time, or hit **Lock** to
-re-lock the session immediately.
-- Wrong attempts lock out for 30s after 5 tries.
-- The password is stored as a salted hash in this app's own SQLite (`trades.db`), never in plain text.
-- If you're deploying this for others and want to fix the password outside the app (so it can't be changed from
-  the UI), set **one** of these as an environment variable (or the same key in `.streamlit/secrets.toml`) before
-  running `streamlit run app.py`; this always overrides whatever is set in-app:
-  ```bash
-  export APP_PASSWORD_HASH=$(python -c "import auth; print(auth.hash_password(input('Password: ')))")
-  # or, simpler but less safe on a shared machine:
-  export APP_PASSWORD=your-password
-  ```
-This is basic protection against casual/drive-by access, not enterprise auth - one shared password, no per-user
-accounts, no password-reset flow, and whoever has shell access to the host can still read the stored hash or an
-env-var override. The Journal's per-access-key privacy (see below) is a separate, unrelated mechanism that keeps
-journals apart from each other and works regardless of whether this password gate is on.
+## Google account login
+Dashboard access requires a Google sign-in. Configure Streamlit's OpenID Connect settings in
+`.streamlit/secrets.toml` (use Streamlit Community Cloud secrets for a hosted deployment):
+
+```toml
+[auth]
+redirect_uri = "https://your-app.example/oauth2callback"
+cookie_secret = "replace-with-a-long-random-secret"
+client_id = "YOUR_GOOGLE_OAUTH_CLIENT_ID"
+client_secret = "YOUR_GOOGLE_OAUTH_CLIENT_SECRET"
+server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+```
+
+Create a Google OAuth 2.0 Web application in Google Cloud Console, add the exact redirect URI above to its
+authorized redirect URIs, and then run `streamlit run app.py`. The dashboard does not have open/password access.
+To allow only one organization or a specific set of accounts, optionally set `GOOGLE_ALLOWED_DOMAIN` or
+`GOOGLE_ALLOWED_EMAILS` in environment variables or secrets.
 
 ## Use it like an app on your phone (Add to Home Screen)
 The dashboard adds a manifest, icons and theme-color tags to the page automatically (`pwa.py`) so that once it's

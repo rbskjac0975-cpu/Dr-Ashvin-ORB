@@ -8,7 +8,7 @@ import types
 from unittest.mock import MagicMock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+ROOT = HERE
 sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
 os.environ["TRADE_DB"] = os.path.join(tempfile.mkdtemp(), "smoke.db")
@@ -284,9 +284,10 @@ expect("white-space:nowrap" in jhtml or ".v{font-size" in jhtml, "KPI value styl
 # 8) password gate wiring: with nothing configured, app.py must reach the first-run "set a password" screen
 import auth
 calls = run(label="password setup screen renders (no password configured yet)")
-submit_labels = {c[1] for c in CALLS if c[0] == "form_submit_button"}
-expect({"Set password", "Skip - stay open"} <= submit_labels, f"setup screen offers Set password / Skip buttons, got {submit_labels}")
-expect(not auth.is_set() and not auth.host_locked(), "still open/dev mode - nothing was actually set by rendering the screen")
+button_labels = {c[1] for c in CALLS if c[0] == "button"}
+expect("Continue with Google" in button_labels,
+       f"Google login screen offers Continue with Google, got {button_labels}")
+expect(not auth.logged_in(), "dashboard is blocked until Google authentication succeeds")
 
 print("\nSMOKE FAILED:", failed)
 sys.exit(1 if failed else 0)
